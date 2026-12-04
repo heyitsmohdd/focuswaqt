@@ -35,7 +35,7 @@ export const VIDEO_BACKGROUNDS: VideoBackground[] = [
   },
   {
     id: 'night',
-    name: 'Starlit Night',
+    name: 'Grid Flow',
     url: '/videos/night.mp4',
     thumbnail: '/videos/thumbnails/night.jpg',
   },
