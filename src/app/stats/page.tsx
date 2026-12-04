@@ -18,13 +18,12 @@ export default function StatsPage() {
     const backgroundUrl = currentBackgroundType === 'video'
         ? resolvedVideo.url
         : (currentImage?.url ?? IMAGE_BACKGROUNDS[0].url);
-    const backgroundPoster = currentBackgroundType === 'video' ? resolvedVideo.thumbnail : undefined;
-    const backgroundWebmUrl = currentBackgroundType === 'video' ? resolvedVideo.webmUrl : undefined;
+    const backgroundPoster = resolvedVideo.thumbnail;
 
     return (
         <div className="relative h-screen w-screen overflow-hidden">
             {currentBackgroundType === 'video' ? (
-                <BackgroundVideo videoUrl={backgroundUrl} posterUrl={backgroundPoster} webmUrl={backgroundWebmUrl} />
+                <BackgroundVideo videoUrl={backgroundUrl} posterUrl={backgroundPoster} />
             ) : (
                 <>
                     <div

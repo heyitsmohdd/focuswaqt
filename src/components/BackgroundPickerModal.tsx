@@ -15,6 +15,7 @@ interface BackgroundPickerModalProps {
 interface HeroTransition {
     src: string;
     type: 'video' | 'image';
+    posterUrl?: string;
     rect: { top: number; left: number; width: number; height: number; clipStart: string };
     isExpanding: boolean;
     isFading: boolean;
@@ -24,8 +25,8 @@ type TabType = 'motion' | 'stills';
 
 export function BackgroundPickerModal({ isOpen, onClose }: BackgroundPickerModalProps) {
     const [activeTab, setActiveTab] = useState<TabType>('motion');
-    const [loadedVideos, setLoadedVideos] = useState<Set<string>>(new Set());
     const [hoveredVideoId, setHoveredVideoId] = useState<string | null>(null);
+    const [isPreviewReady, setIsPreviewReady] = useState(false);
     const [mounted, setMounted] = useState(false);
     const [visible, setVisible] = useState(false);
     const [heroTransition, setHeroTransition] = useState<HeroTransition | null>(null);
@@ -38,6 +39,8 @@ export function BackgroundPickerModal({ isOpen, onClose }: BackgroundPickerModal
             requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)));
         } else {
             setVisible(false);
+            setHoveredVideoId(null);
+            setIsPreviewReady(false);
             const t = setTimeout(() => setMounted(false), 220);
             return () => clearTimeout(t);
         }
@@ -54,14 +57,21 @@ export function BackgroundPickerModal({ isOpen, onClose }: BackgroundPickerModal
 
     if (!mounted && !heroTransition) return null;
 
-    const handleVideoLoad = (videoId: string) => {
-        setLoadedVideos(prev => new Set(prev).add(videoId));
+    const startPreview = (videoId: string) => {
+        setHoveredVideoId(videoId);
+        setIsPreviewReady(false);
+    };
+
+    const stopPreview = () => {
+        setHoveredVideoId(null);
+        setIsPreviewReady(false);
     };
 
     const startHero = (
         id: string,
         type: 'video' | 'image',
         src: string,
+        posterUrl: string | undefined,
         e: React.MouseEvent<HTMLButtonElement>
     ) => {
         const domRect = e.currentTarget.getBoundingClientRect();
@@ -73,7 +83,7 @@ export function BackgroundPickerModal({ isOpen, onClose }: BackgroundPickerModal
         // Dismiss modal immediately so hero feels like it emerges from the thumbnail
         setVisible(false);
 
-        setHeroTransition({ src, type, rect: { ...rect, clipStart }, isExpanding: false, isFading: false });
+        setHeroTransition({ src, type, posterUrl, rect: { ...rect, clipStart }, isExpanding: false, isFading: false });
 
         requestAnimationFrame(() => requestAnimationFrame(() => {
             setHeroTransition(prev => prev ? { ...prev, isExpanding: true } : null);
@@ -195,16 +205,15 @@ export function BackgroundPickerModal({ isOpen, onClose }: BackgroundPickerModal
                             >
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                     {VIDEO_BACKGROUNDS.map((video) => {
-                                        const isLoaded = loadedVideos.has(video.id);
                                         const isSelected = currentBackgroundType === 'video' && currentBackgroundId === video.id;
                                         const isHovered = hoveredVideoId === video.id;
 
                                         return (
                                             <button
                                                 key={video.id}
-                                                onClick={(e) => startHero(video.id, 'video', video.url, e)}
-                                                onMouseEnter={() => setHoveredVideoId(video.id)}
-                                                onMouseLeave={() => setHoveredVideoId(null)}
+                                                onClick={(e) => startHero(video.id, 'video', video.url, video.thumbnail, e)}
+                                                onMouseEnter={() => startPreview(video.id)}
+                                                onMouseLeave={stopPreview}
                                                 className={cn(
                                                     'group relative aspect-video rounded-xl overflow-hidden border transition-all duration-200 hover:scale-[1.03]',
                                                     isSelected
@@ -213,26 +222,29 @@ export function BackgroundPickerModal({ isOpen, onClose }: BackgroundPickerModal
                                                 )}
                                                 aria-label={`Select ${video.name} background`}
                                             >
-                                                <div className={cn(
-                                                    'absolute inset-0 bg-white/5 transition-opacity duration-300',
-                                                    isHovered && isLoaded ? 'opacity-0' : isHovered ? 'animate-pulse' : 'opacity-100'
-                                                )} />
+                                                <Image
+                                                    src={video.thumbnail}
+                                                    alt={video.name}
+                                                    fill
+                                                    sizes="(max-width: 640px) 50vw, 25vw"
+                                                    className="object-cover"
+                                                />
 
                                                 {isHovered && (
                                                     <video
-                                                        key={video.id}
                                                         src={video.url}
                                                         className={cn(
-                                                            'w-full h-full object-cover transition-opacity duration-300',
-                                                            isLoaded ? 'opacity-100' : 'opacity-0'
+                                                            'absolute inset-0 w-full h-full object-cover transition-opacity duration-300',
+                                                            isPreviewReady ? 'opacity-100' : 'opacity-0'
                                                         )}
                                                         autoPlay
                                                         muted
                                                         loop
                                                         playsInline
-                                                        preload="auto"
+                                                        preload="metadata"
                                                         aria-hidden="true"
-                                                        onLoadedMetadata={() => handleVideoLoad(video.id)}
+                                                        onCanPlay={() => setIsPreviewReady(true)}
+                                                        onError={stopPreview}
                                                     />
                                                 )}
 
@@ -272,7 +284,7 @@ export function BackgroundPickerModal({ isOpen, onClose }: BackgroundPickerModal
                                         return (
                                             <button
                                                 key={image.id}
-                                                onClick={(e) => startHero(image.id, 'image', image.url, e)}
+                                                onClick={(e) => startHero(image.id, 'image', image.url, undefined, e)}
                                                 className={cn(
                                                     'group relative aspect-video rounded-xl overflow-hidden border transition-all duration-200 hover:scale-[1.03]',
                                                     isSelected
@@ -316,6 +328,7 @@ export function BackgroundPickerModal({ isOpen, onClose }: BackgroundPickerModal
                     {heroTransition.type === 'video' ? (
                         <video
                             src={heroTransition.src}
+                            poster={heroTransition.posterUrl}
                             autoPlay
                             muted
                             playsInline

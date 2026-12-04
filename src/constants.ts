@@ -4,8 +4,7 @@ export interface VideoBackground {
   id: string;
   name: string;
   url: string;
-  webmUrl?: string;
-  thumbnail?: string;
+  thumbnail: string;
 }
 
 export interface AudioTrack {
