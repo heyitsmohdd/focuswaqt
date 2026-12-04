@@ -40,10 +40,10 @@ export const VIDEO_BACKGROUNDS: VideoBackground[] = [
     thumbnail: '/videos/thumbnails/night.jpg',
   },
   {
-    id: 'cozy',
-    name: 'Cozy Fireplace',
-    url: '/videos/cozy.mp4',
-    thumbnail: '/videos/thumbnails/cozy.jpg',
+    id: 'street-juggler',
+    name: 'Street Juggler',
+    url: '/videos/street-juggler.mp4',
+    thumbnail: '/videos/thumbnails/street-juggler.jpg',
   },
   {
     id: 'good',
@@ -64,10 +64,10 @@ export const VIDEO_BACKGROUNDS: VideoBackground[] = [
     thumbnail: '/videos/thumbnails/rain.jpg',
   },
   {
-    id: 'sky',
-    name: 'Cave Fire',
-    url: '/videos/sky.mp4',
-    thumbnail: '/videos/thumbnails/sky.jpg',
+    id: 'parking-lot',
+    name: 'Parking Lot',
+    url: '/videos/parking-lot.mp4',
+    thumbnail: '/videos/thumbnails/parking-lot.jpg',
   },
   {
     id: 'city',

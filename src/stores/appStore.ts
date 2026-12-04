@@ -49,6 +49,11 @@ interface AppState {
     closeContactModal: () => void;
 }
 
+const BACKGROUND_ID_ALIASES: Record<string, string> = {
+    sky: 'parking-lot',
+    cozy: 'street-juggler',
+};
+
 export const useAppStore = create<AppState>()(
     persist(
         (set) => ({
@@ -137,6 +142,13 @@ export const useAppStore = create<AppState>()(
         }),
         {
             name: 'pomodoro-app-storage',
+            version: 2,
+            migrate: (persistedState, version) => {
+                if (version >= 2) return persistedState as AppState;
+                const state = persistedState as Partial<AppState>;
+                const aliasedId = state.currentBackgroundId ? BACKGROUND_ID_ALIASES[state.currentBackgroundId] : undefined;
+                return { ...state, ...(aliasedId ? { currentBackgroundId: aliasedId } : {}) } as AppState;
+            },
         }
     )
 );
