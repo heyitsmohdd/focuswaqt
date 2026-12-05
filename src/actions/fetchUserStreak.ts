@@ -1,7 +1,9 @@
 'use server';
 
+import { eq } from 'drizzle-orm';
 import { auth } from '@/lib/auth';
-import { sql } from '@/lib/db';
+import { db } from '@/db';
+import { profiles } from '@/db/schema';
 import { headers } from 'next/headers';
 
 export async function fetchUserStreak(): Promise<number> {
@@ -10,11 +12,13 @@ export async function fetchUserStreak(): Promise<number> {
 
         if (!session?.user) return 0;
 
-        const rows = await sql`
-            SELECT current_streak FROM profiles WHERE id = ${session.user.id}
-        `;
+        const rows = await db
+            .select({ currentStreak: profiles.currentStreak })
+            .from(profiles)
+            .where(eq(profiles.id, session.user.id))
+            .limit(1);
 
-        return rows[0]?.current_streak ?? 0;
+        return rows[0]?.currentStreak ?? 0;
     } catch {
         return 0;
     }
