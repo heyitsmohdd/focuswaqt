@@ -30,6 +30,12 @@ export default function Home() {
   const [switching, setSwitching] = useState(false);
   const switchingReady = useRef(false);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('fw_entered_app', '1');
+    } catch {}
+  }, []);
+
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

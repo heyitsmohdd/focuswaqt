@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 
+import { useRouter } from 'next/navigation';
+
 const C = {
   cream:  '#1A3328',
   ink:    '#0D2118',
@@ -204,6 +206,15 @@ function HeatmapBlock() {
 }
 
 export default function LandingPage() {
+  const router = useRouter();
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('fw_entered_app') === '1') {
+        router.replace('/app');
+      }
+    } catch {}
+  }, [router]);
 
   const NAV_LINKS = [
     { label: 'Features',    href: '#features' },
