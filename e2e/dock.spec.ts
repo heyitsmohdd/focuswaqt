@@ -1,5 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 
+async function openApp(page: Page) {
+    await page.goto('/app');
+    const dock = page.getByTestId('icon-dock');
+    await expect(dock).toBeVisible();
+    // The dock slides in on mount; wait for it so bounding boxes are stable.
+    await dock.evaluate((element) =>
+        Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished))
+    );
+}
+
 async function transformOf(page: Page, label: string): Promise<string> {
     return page
         .getByRole('button', { name: label, exact: true })
@@ -7,7 +17,7 @@ async function transformOf(page: Page, label: string): Promise<string> {
 }
 
 test('dock icons lift and scale without jitter at the edge', async ({ page }) => {
-    await page.goto('/app');
+    await openApp(page);
 
     const musicButton = page.getByRole('button', { name: 'Music', exact: true });
     await expect(musicButton).toBeVisible();
@@ -22,7 +32,9 @@ test('dock icons lift and scale without jitter at the edge', async ({ page }) =>
     await page.mouse.move(box.x + box.width / 2, box.y + box.height - 2);
 
     await expect.poll(() => transformOf(page, 'Music')).not.toBe(restingTransform);
-    await page.waitForTimeout(700);
+    await musicButton.evaluate((element) =>
+        Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished))
+    );
 
     const settledTransform = await transformOf(page, 'Music');
     const samples: string[] = [];
@@ -37,7 +49,7 @@ test('dock icons lift and scale without jitter at the edge', async ({ page }) =>
 });
 
 test('hovering another icon resets the previous one', async ({ page }) => {
-    await page.goto('/app');
+    await openApp(page);
 
     await page.getByRole('button', { name: 'Music', exact: true }).hover();
     await expect
