@@ -1,15 +1,26 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { fetchFocusHeatmap, type FocusDay } from '@/actions/fetchFocusHeatmap';
 
 interface HeatmapProps {
     className?: string;
 }
 
+interface HoveredDay {
+    date: string;
+    focusMinutes?: number;
+    sessionsCompleted?: number;
+    x: number;
+    y: number;
+    placement: 'left' | 'right';
+}
+
 export function FocusHeatmap({ className = '' }: HeatmapProps) {
     const [focusData, setFocusData] = useState<FocusDay[]>([]);
     const [loading, setLoading] = useState(true);
+    const [hoveredDay, setHoveredDay] = useState<HoveredDay | null>(null);
 
     useEffect(() => {
         loadHeatmapData();
@@ -97,6 +108,21 @@ export function FocusHeatmap({ className = '' }: HeatmapProps) {
         return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
     }
 
+    function handleDayHover(event: React.MouseEvent<HTMLDivElement>, date: string, data: FocusDay | null) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const tooltipWidth = 180;
+        const placement = rect.right + 8 + tooltipWidth > window.innerWidth ? 'left' : 'right';
+
+        setHoveredDay({
+            date,
+            focusMinutes: data?.focus_minutes,
+            sessionsCompleted: data?.sessions_completed,
+            x: placement === 'right' ? rect.right + 8 : rect.left - 8,
+            y: rect.top + rect.height / 2,
+            placement,
+        });
+    }
+
     if (loading) {
         return (
             <div className={`p-4 rounded-xl bg-white/4 backdrop-blur-sm ${className}`}>
@@ -129,7 +155,7 @@ export function FocusHeatmap({ className = '' }: HeatmapProps) {
             </div>
 
             {/* Heatmap Grid */}
-            <div className="relative overflow-x-auto">
+            <div className="relative overflow-x-auto overflow-y-hidden" onScroll={() => setHoveredDay(null)}>
                 {/* Month labels */}
                 <div className="flex mb-1.5 text-[10px] text-white/30 ml-10 min-w-[650px]">
                     {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month) => (
@@ -150,24 +176,11 @@ export function FocusHeatmap({ className = '' }: HeatmapProps) {
                         {allDays.map(({ date, data }) => (
                             <div
                                 key={date}
-                                className="group relative w-[12px] h-[12px] rounded-sm cursor-pointer transition-all duration-150 hover:ring-1 hover:ring-white/40 hover:scale-125"
+                                className="w-[12px] h-[12px] rounded-sm cursor-pointer transition-all duration-150 hover:ring-1 hover:ring-white/40"
+                                onMouseEnter={(event) => handleDayHover(event, date, data)}
+                                onMouseLeave={() => setHoveredDay(null)}
                             >
                                 <div className={`w-full h-full rounded-sm ${getColorClass(data?.focus_minutes)}`} />
-
-                                {/* Tooltip */}
-                                <div className="invisible group-hover:visible absolute left-full top-1/2 -translate-y-1/2 ml-2 bg-black/95 text-white rounded-lg px-2.5 py-2 shadow-xl border border-white/15 z-[99999] pointer-events-none text-xs whitespace-nowrap">
-                                    <div className="font-medium text-white/70 mb-0.5">
-                                        {new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                                    </div>
-                                    {data && data.focus_minutes > 0 ? (
-                                        <>
-                                            <div className="text-green-400 font-semibold">{formatTime(data.focus_minutes)}</div>
-                                            <div className="text-white/35 text-[10px] mt-0.5">{data.sessions_completed} sessions</div>
-                                        </>
-                                    ) : (
-                                        <div className="text-white/35">No focus</div>
-                                    )}
-                                </div>
                             </div>
                         ))}
                     </div>
@@ -186,6 +199,32 @@ export function FocusHeatmap({ className = '' }: HeatmapProps) {
                 </div>
                 <span>More</span>
             </div>
+
+            {hoveredDay && typeof document !== 'undefined' && createPortal(
+                <div
+                    className="fixed z-[200] pointer-events-none bg-black/95 text-white rounded-lg px-2.5 py-2 shadow-xl border border-white/15 text-xs whitespace-nowrap"
+                    style={{
+                        left: hoveredDay.x,
+                        top: hoveredDay.y,
+                        transform: hoveredDay.placement === 'right'
+                            ? 'translateY(-50%)'
+                            : 'translate(-100%, -50%)',
+                    }}
+                >
+                    <div className="font-medium text-white/70 mb-0.5">
+                        {new Date(hoveredDay.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    </div>
+                    {hoveredDay.focusMinutes && hoveredDay.focusMinutes > 0 ? (
+                        <>
+                            <div className="text-green-400 font-semibold">{formatTime(hoveredDay.focusMinutes)}</div>
+                            <div className="text-white/35 text-[10px] mt-0.5">{hoveredDay.sessionsCompleted} sessions</div>
+                        </>
+                    ) : (
+                        <div className="text-white/35">No focus</div>
+                    )}
+                </div>,
+                document.body
+            )}
         </div>
     );
 }
