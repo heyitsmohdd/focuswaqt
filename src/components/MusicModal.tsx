@@ -148,13 +148,15 @@ export function MusicModal({ isOpen, onClose }: MusicModalProps) {
     // Close on click outside
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
-            if (isOpen && widgetRef.current && !widgetRef.current.contains(event.target as Node)) {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest('[data-music-trigger]')) return;
+            if (isOpen && widgetRef.current && !widgetRef.current.contains(target as Node)) {
                 onClose();
             }
         }
 
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+        document.addEventListener('click', handleClickOutside);
+        return () => document.removeEventListener('click', handleClickOutside);
     }, [isOpen, onClose]);
 
     const handleChangeClick = () => {

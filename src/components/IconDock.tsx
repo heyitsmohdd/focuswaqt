@@ -22,7 +22,7 @@ interface DockButtonProps {
 
 function DockButton({ onClick, label, children, className = '', isLink, href, external, lift, onHover, onLeave }: DockButtonProps) {
     const base =
-        'has-tooltip group relative w-10 h-10 rounded-xl flex items-center justify-center btn-press text-white/70 hover:text-white hover:bg-white/15';
+        'relative w-10 h-10 rounded-xl flex items-center justify-center btn-press text-white/70 group-hover:text-white group-hover:bg-white/15';
 
     const style = {
         transform: `translateY(${-lift}px) scale(${1 + lift * 0.012})`,
@@ -38,34 +38,40 @@ function DockButton({ onClick, label, children, className = '', isLink, href, ex
         </>
     );
 
-    if (isLink && href) {
-        const props = external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
-        return (
-            <Link
-                href={href}
+    const button = isLink && href
+        ? (() => {
+            const props = external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+            return (
+                <Link
+                    href={href}
+                    className={`${base} ${className}`}
+                    aria-label={label}
+                    style={style}
+                    {...props}
+                >
+                    {content}
+                </Link>
+            );
+        })()
+        : (
+            <button
+                onClick={onClick}
                 className={`${base} ${className}`}
                 aria-label={label}
                 style={style}
-                onMouseEnter={onHover}
-                onMouseLeave={onLeave}
-                {...props}
             >
                 {content}
-            </Link>
+            </button>
         );
-    }
 
     return (
-        <button
-            onClick={onClick}
-            className={`${base} ${className}`}
-            aria-label={label}
-            style={style}
+        <div
+            className="has-tooltip group relative"
             onMouseEnter={onHover}
             onMouseLeave={onLeave}
         >
-            {content}
-        </button>
+            {button}
+        </div>
     );
 }
 
@@ -89,7 +95,11 @@ export function IconDock() {
         <div className="fixed bottom-6 left-6 z-20 animate-slide-up">
             <div className="glass-light rounded-2xl px-2 py-2 flex items-end gap-1">
                 {items.map((item, i) => (
-                    <div key={item.label} className="relative">
+                    <div
+                        key={item.label}
+                        className="relative"
+                        data-music-trigger={item.label === 'Music' ? 'true' : undefined}
+                    >
                         {item.label === 'Scene' && sceneHint.visible && (
                             <kbd className="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-0.5 bg-white/15 border border-white/20 rounded-lg text-white/70 text-[11px] font-mono whitespace-nowrap pointer-events-none animate-fade-in">
                                 C
@@ -114,7 +124,7 @@ export function IconDock() {
                     href={BUY_ME_COFFEE_URL}
                     external
                     label="Buy me a coffee"
-                    className="hover:text-yellow-400 hover:bg-yellow-400/10"
+                    className="group-hover:text-yellow-400 group-hover:bg-yellow-400/10"
                     lift={getLift(hoveredIdx, 4)}
                     onHover={() => setHoveredIdx(4)}
                     onLeave={() => setHoveredIdx(null)}
@@ -125,7 +135,7 @@ export function IconDock() {
                 <DockButton
                     onClick={openContactModal}
                     label="Contact"
-                    className="hover:text-pink-400 hover:bg-pink-400/10"
+                    className="group-hover:text-pink-400 group-hover:bg-pink-400/10"
                     lift={getLift(hoveredIdx, 5)}
                     onHover={() => setHoveredIdx(5)}
                     onLeave={() => setHoveredIdx(null)}
