@@ -191,6 +191,7 @@ export function MusicModal({ isOpen, onClose }: MusicModalProps) {
     return (
         <div
             ref={widgetRef}
+            data-testid="music-modal"
             className={cn(
                 'fixed bottom-24 left-6 z-50 w-80 transition-all duration-300 ease-in-out',
                 isOpen
