@@ -92,7 +92,7 @@ export function IconDock() {
     ] as const;
 
     return (
-        <div className="fixed bottom-6 left-6 z-20 animate-slide-up">
+        <div className="fixed bottom-6 left-6 z-20 animate-slide-up" data-testid="icon-dock">
             <div className="glass-light rounded-2xl px-2 py-2 flex items-end gap-1">
                 {items.map((item, i) => (
                     <div

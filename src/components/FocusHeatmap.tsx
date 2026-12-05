@@ -155,7 +155,7 @@ export function FocusHeatmap({ className = '' }: HeatmapProps) {
             </div>
 
             {/* Heatmap Grid */}
-            <div className="relative overflow-x-auto overflow-y-hidden" onScroll={() => setHoveredDay(null)}>
+            <div className="relative overflow-x-auto overflow-y-hidden" data-testid="heatmap-scroller" onScroll={() => setHoveredDay(null)}>
                 {/* Month labels */}
                 <div className="flex mb-1.5 text-[10px] text-white/30 ml-10 min-w-[650px]">
                     {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((month) => (
@@ -176,6 +176,7 @@ export function FocusHeatmap({ className = '' }: HeatmapProps) {
                         {allDays.map(({ date, data }) => (
                             <div
                                 key={date}
+                                data-date={date}
                                 className="w-[12px] h-[12px] rounded-sm cursor-pointer transition-all duration-150 hover:ring-1 hover:ring-white/40"
                                 onMouseEnter={(event) => handleDayHover(event, date, data)}
                                 onMouseLeave={() => setHoveredDay(null)}
@@ -202,6 +203,7 @@ export function FocusHeatmap({ className = '' }: HeatmapProps) {
 
             {hoveredDay && typeof document !== 'undefined' && createPortal(
                 <div
+                    data-testid="heatmap-tooltip"
                     className="fixed z-[200] pointer-events-none bg-black/95 text-white rounded-lg px-2.5 py-2 shadow-xl border border-white/15 text-xs whitespace-nowrap"
                     style={{
                         left: hoveredDay.x,
