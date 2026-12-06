@@ -1,8 +1,10 @@
 'use server';
 
+import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { auth } from '@/lib/auth';
-import { sql } from '@/lib/db';
 import { checkRateLimit } from '@/lib/ratelimit';
+import { db } from '@/db';
+import { profiles } from '@/db/schema';
 import { headers } from 'next/headers';
 
 interface Profile {
@@ -19,6 +21,18 @@ interface UpdateStreakResult {
     error?: string;
 }
 
+type ProfileRow = typeof profiles.$inferSelect;
+
+function toProfile(row: ProfileRow): Profile {
+    return {
+        id: row.id,
+        current_streak: row.currentStreak,
+        longest_streak: row.longestStreak,
+        last_study_date: row.lastStudyDate,
+        updated_at: row.updatedAt,
+    };
+}
+
 export async function updateStreak(): Promise<UpdateStreakResult> {
     try {
         const session = await auth.api.getSession({ headers: await headers() });
@@ -28,13 +42,17 @@ export async function updateStreak(): Promise<UpdateStreakResult> {
         const allowed = await checkRateLimit(session.user.id, 'streak');
         if (!allowed) return { success: false, error: 'You are doing that too fast. Please wait a moment.' };
 
-        const profileRows = await sql`SELECT * FROM profiles WHERE id = ${session.user.id}`;
+        const profileRows = await db
+            .select()
+            .from(profiles)
+            .where(eq(profiles.id, session.user.id))
+            .limit(1);
 
         if (!profileRows[0]) {
             return { success: false, error: 'Failed to fetch profile' };
         }
 
-        const profile = profileRows[0] as Profile;
+        const profile = toProfile(profileRows[0]);
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -63,23 +81,32 @@ export async function updateStreak(): Promise<UpdateStreakResult> {
 
         const newLongestStreak = Math.max(profile.longest_streak || 0, newStreak);
 
-        const updatedRows = await sql`
-            UPDATE profiles
-            SET current_streak = ${newStreak},
-                longest_streak = ${newLongestStreak},
-                last_study_date = ${todayStr},
-                updated_at = NOW()
-            WHERE id = ${session.user.id}
-              AND (last_study_date IS NULL OR last_study_date < ${todayStr})
-            RETURNING *
-        `;
+        const updatedRows = await db
+            .update(profiles)
+            .set({
+                currentStreak: newStreak,
+                longestStreak: newLongestStreak,
+                lastStudyDate: todayStr,
+                updatedAt: sql`NOW()`,
+            })
+            .where(
+                and(
+                    eq(profiles.id, session.user.id),
+                    or(isNull(profiles.lastStudyDate), lt(profiles.lastStudyDate, todayStr))
+                )
+            )
+            .returning();
 
         if (!updatedRows[0]) {
-            const currentRows = await sql`SELECT * FROM profiles WHERE id = ${session.user.id}`;
-            return { success: true, profile: currentRows[0] as Profile };
+            const currentRows = await db
+                .select()
+                .from(profiles)
+                .where(eq(profiles.id, session.user.id))
+                .limit(1);
+            return { success: true, profile: currentRows[0] ? toProfile(currentRows[0]) : profile };
         }
 
-        return { success: true, profile: updatedRows[0] as Profile };
+        return { success: true, profile: toProfile(updatedRows[0]) };
     } catch (error) {
         return {
             success: false,

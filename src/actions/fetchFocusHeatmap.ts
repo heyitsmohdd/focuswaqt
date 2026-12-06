@@ -1,7 +1,9 @@
 'use server';
 
+import { and, asc, eq, gte } from 'drizzle-orm';
 import { auth } from '@/lib/auth';
-import { sql } from '@/lib/db';
+import { db } from '@/db';
+import { dailyFocus } from '@/db/schema';
 import { headers } from 'next/headers';
 
 export interface FocusDay {
@@ -21,19 +23,22 @@ export async function fetchFocusHeatmap(days: number = 365): Promise<FocusDay[]>
         startDate.setDate(startDate.getDate() - days);
         const startDateStr = startDate.toISOString().split('T')[0];
 
-        const rows = await sql`
-            SELECT date, focus_minutes, sessions_completed, tasks_completed
-            FROM daily_focus
-            WHERE user_id = ${session.user.id}
-              AND date >= ${startDateStr}
-            ORDER BY date ASC
-        `;
+        const rows = await db
+            .select({
+                date: dailyFocus.date,
+                focusMinutes: dailyFocus.focusMinutes,
+                sessionsCompleted: dailyFocus.sessionsCompleted,
+                tasksCompleted: dailyFocus.tasksCompleted,
+            })
+            .from(dailyFocus)
+            .where(and(eq(dailyFocus.userId, session.user.id), gte(dailyFocus.date, startDateStr)))
+            .orderBy(asc(dailyFocus.date));
 
-        return rows.map(row => ({
-            date: String(row.date),
-            focus_minutes: Number(row.focus_minutes),
-            sessions_completed: Number(row.sessions_completed),
-            tasks_completed: Number(row.tasks_completed),
+        return rows.map((row) => ({
+            date: row.date,
+            focus_minutes: row.focusMinutes,
+            sessions_completed: row.sessionsCompleted,
+            tasks_completed: row.tasksCompleted,
         }));
     } catch {
         return [];

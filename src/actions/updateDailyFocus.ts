@@ -1,7 +1,9 @@
 'use server';
 
+import { sql } from 'drizzle-orm';
 import { auth } from '@/lib/auth';
-import { sql } from '@/lib/db';
+import { db } from '@/db';
+import { dailyFocus } from '@/db/schema';
 import { headers } from 'next/headers';
 
 export async function updateDailyFocus(minutes: number, tasksCompleted: number = 0) {
@@ -12,15 +14,23 @@ export async function updateDailyFocus(minutes: number, tasksCompleted: number =
 
         const today = new Date().toISOString().split('T')[0];
 
-        await sql`
-            INSERT INTO daily_focus (user_id, date, focus_minutes, sessions_completed, tasks_completed)
-            VALUES (${session.user.id}, ${today}, ${minutes}, 1, ${tasksCompleted})
-            ON CONFLICT (user_id, date)
-            DO UPDATE SET
-                focus_minutes = daily_focus.focus_minutes + EXCLUDED.focus_minutes,
-                sessions_completed = daily_focus.sessions_completed + 1,
-                tasks_completed = daily_focus.tasks_completed + EXCLUDED.tasks_completed
-        `;
+        await db
+            .insert(dailyFocus)
+            .values({
+                userId: session.user.id,
+                date: today,
+                focusMinutes: minutes,
+                sessionsCompleted: 1,
+                tasksCompleted,
+            })
+            .onConflictDoUpdate({
+                target: [dailyFocus.userId, dailyFocus.date],
+                set: {
+                    focusMinutes: sql`${dailyFocus.focusMinutes} + ${minutes}`,
+                    sessionsCompleted: sql`${dailyFocus.sessionsCompleted} + 1`,
+                    tasksCompleted: sql`${dailyFocus.tasksCompleted} + ${tasksCompleted}`,
+                },
+            });
 
         return { success: true };
     } catch {
